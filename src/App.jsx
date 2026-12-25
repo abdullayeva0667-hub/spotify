@@ -154,7 +154,7 @@ export default function App() {
             <>
               <section className="greeting">
                 <p className="eyebrow">YOUR MUSIC. YOUR WORLD.</p>
-                <h1>Good evening.</h1>
+                <h1>Good afternoon.</h1>
                 <p>Here's something you'll love today.</p>
               </section>
 
