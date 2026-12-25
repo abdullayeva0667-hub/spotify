@@ -1,0 +1,85 @@
+name: Spotify CI/CD
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spotify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Validate and Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Verify project files
+        run: |
+          test -f package.json
+          test -f index.html
+          test -f src/App.jsx
+          test -f src/index.css
+          test -f package-lock.json
+          echo "Project structure verified!"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check dependencies
+        run: npm ls --depth=0
+
+      - name: Run ESLint if configured
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.lint ? 0 : 1)"; then
+            npm run lint
+          else
+            echo "No lint script configured. Skipping."
+          fi
+
+      - name: Build application
+        run: npm run build
+
+      - name: Verify production build
+        run: |
+          test -d dist
+          test -f dist/index.html
+          echo "Production build successful!"
+
+      - name: Check music assets
+        run: |
+          if [ -d public/music ]; then
+            echo "Music directory found."
+            find public/music -maxdepth 1 -type f
+          else
+            echo "Music directory not found."
+          fi
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: spotify-production-build
+          path: dist/
+          retention-days: 7
+
+      - name: CI completed
+        run: echo "Spotify CI pipeline completed successfully!"
